@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pop Mix - Ultimate Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;display=swap" rel="stylesheet">
+    <style>
+        /* --- ESTILOS GERAIS --- */
+        * { box-sizing: border-box; }
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            touch-action: none;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            background-color: #12131d;
+            user-select: none;
+        }
+
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        /* --- TELAS --- */
+        .screen {
+            position: relative;
+            flex-grow: 1;
+            width: 100%;
+            display: flex; flex-direction: column; align-items: center;
+            transition: opacity 0.5s;
+            background-size: cover; background-position: center; background-repeat: no-repeat;
+            overflow: hidden;
+        }
+        .hidden { display: none !important; opacity: 0; pointer-events: none; }
+
+        /* --- TELA INICIAL --- */
+        #start-screen {
+            z-index: 10;
+            justify-content: center;
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+
+        .logo-container {
+            width: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            margin-bottom: 15px; padding: 0 20px;
+        }
+        
+        .main-logo {
+            width: 80vw; max-width: 400px; height: auto; max-height: 30vh;
+            object-fit: contain;
+            filter: drop-shadow(0 8px 0px rgba(0,0,0,0.4));
+            animation: floating 4s ease-in-out infinite;
+            margin-bottom: 5px;
+            image-rendering: pixelated;
+        }
+        @keyframes floating { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+        /* SELEÇÃO DE TEMAS */
+        .theme-selector {
+            width: 90%; max-width: 400px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .theme-title { 
+            font-family: 'Press Start 2P', cursive;
+            color: #efc209; margin: 0 0 12px 0; font-size: 1.1rem; 
+            text-shadow: 2px 2px 0px #3c2f00;
+            letter-spacing: 0.05em;
+        }
+
+        .categories-grid { display: flex; flex-direction: column; gap: 8px; margin-bottom: 0; }
+
+        .theme-btn {
+            position: relative;
+            background: #8b5e34;
+            border: 3px solid #3c2f00;
+            box-shadow: 
+                inset -3px -3px 0 0 #5d3a1a,
+                inset 3px 3px 0 0 #b38b6d,
+                0 4px 0 0 #2a1b0a;
+            color: #efc209;
+            padding: 20px 70px;
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            text-shadow: 2px 2px 0px #3c2f00;
+            transition: all 0.1s steps(2);
+            display: flex; align-items: center; justify-content: center;
+            image-rendering: pixelated;
+        }
+        .theme-btn::before {
+            content: none;
+        }
+        .theme-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 
+                inset -3px -3px 0 0 #5d3a1a,
+                inset 3px 3px 0 0 #b38b6d,
+                0 5px 0 0 #2a1b0a;
+            filter: brightness(1.1);
+        }
+        .theme-btn:active {
+            transform: translateY(3px);
+            box-shadow: 
+                inset -3px -3px 0 0 #5d3a1a,
+                inset 3px 3px 0 0 #b38b6d,
+                0 1px 0 0 #2a1b0a;
+        }
+        .theme-btn.active {
+            background: #a07040;
+            border-color: #efc209;
+            color: #ffffff;
+            box-shadow: 
+                inset -3px -3px 0 0 #5d3a1a,
+                inset 3px 3px 0 0 #b38b6d,
+                0 4px 0 0 #2a1b0a,
+                0 0 12px rgba(239, 194, 9, 0.4);
+        }
+        .btn-play {
+            position: relative;
+            background: #c87f1a;
+            border: 4px solid #efc209;
+            box-shadow: 
+                inset -4px -4px 0 0 #8a5c10,
+                inset 4px 4px 0 0 #f5d76e,
+                0 6px 0 0 #6b4500,
+                0 0 20px rgba(239, 194, 9, 0.4);
+            color: #ffffff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 1.3rem; padding: 22px 80px;
+            text-transform: uppercase;
+            text-shadow: 3px 3px 0px #6b4500;
+            cursor: pointer; margin: 12px 0 20px 0;
+            transition: all 0.1s steps(2);
+            flex-shrink: 0;
+            image-rendering: pixelated;
+            animation: jogarPulse 2s ease-in-out infinite;
+        }
+        @keyframes jogarPulse {
+            0%, 100% { box-shadow: inset -4px -4px 0 0 #8a5c10, inset 4px 4px 0 0 #f5d76e, 0 6px 0 0 #6b4500, 0 0 20px rgba(239, 194, 9, 0.4); }
+            50% { box-shadow: inset -4px -4px 0 0 #8a5c10, inset 4px 4px 0 0 #f5d76e, 0 6px 0 0 #6b4500, 0 0 35px rgba(239, 194, 9, 0.7); }
+        }
+        .btn-play::before {
+            content: none;
+        }
+        .btn-play:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 
+                inset -4px -4px 0 0 #8a5c10,
+                inset 4px 4px 0 0 #f5d76e,
+                0 8px 0 0 #6b4500,
+                0 0 40px rgba(239, 194, 9, 0.6);
+            filter: brightness(1.15);
+        }
+        .btn-play:active {
+            transform: translateY(4px);
+            box-shadow: 
+                inset -4px -4px 0 0 #8a5c10,
+                inset 4px 4px 0 0 #f5d76e,
+                0 2px 0 0 #6b4500;
+        }
+
+        .audio-ctrl-menu {
+            position: absolute; top: 20px; right: 20px;
+            background: #6c25be; color: #e2e1f1;
+            border: 3px solid #290055;
+            width: 45px; height: 45px; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 1.2rem; z-index: 50;
+            font-family: 'Press Start 2P', cursive;
+            box-shadow: 
+                inset -3px -3px 0 0 #450086,
+                inset 3px 3px 0 0 #d8b9ff,
+                0 4px 0 0 #1a1b26;
+            transition: all 0.1s steps(2);
+            image-rendering: pixelated;
+        }
+        .audio-ctrl-menu:active {
+            transform: translateY(2px);
+            box-shadow: 
+                inset -3px -3px 0 0 #450086,
+                inset 3px 3px 0 0 #d8b9ff,
+                0 2px 0 0 #1a1b26;
+        }
+
+        /* --- LOADING ECRÃ --- */
+        #loading-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #12131d; z-index: 999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            color: #e2e1f1; font-family: 'Press Start 2P', cursive; font-size: 0.8rem;
+            transition: opacity 0.3s;
+        }
+        .loader {
+            border: 4px solid #3c2f00; border-top: 4px solid #efc209;
+            width: 40px; height: 40px; animation: spin 1s linear infinite; margin-bottom: 15px;
+            image-rendering: pixelated;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* --- TELA DO JOGO --- */
+        #game-screen { justify-content: flex-start; padding-top: 10px; }
+
+        .top-bar {
+            width: 94%; display: flex; justify-content: space-between; align-items: center;
+            background: rgba(30, 31, 42, 0.9);
+            backdrop-filter: blur(16px);
+            border: 3px solid #3c2f00;
+            padding: 8px 15px; margin-bottom: 5px;
+            box-shadow: 
+                inset -3px -3px 0 0 #2a1b0a,
+                inset 3px 3px 0 0 #8b5e34;
+            z-index: 5;
+            image-rendering: pixelated;
+        }
+        
+        .top-right-controls { display: flex; gap: 10px; align-items: center; }
+
+        .btn-audio-game {
+            background: #6c25be; border: 3px solid #290055;
+            color: #e2e1f1; width: 35px; height: 35px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; cursor: pointer;
+            box-shadow: 
+                inset -2px -2px 0 0 #450086,
+                inset 2px 2px 0 0 #d8b9ff;
+            image-rendering: pixelated;
+        }
+        .btn-audio-game:active {
+            transform: translateY(2px);
+            box-shadow: 
+                inset -2px -2px 0 0 #450086,
+                inset 2px 2px 0 0 #d8b9ff;
+        }
+
+        .level-tag { 
+            background: #6c25be; padding: 5px 12px; 
+            border: 3px solid #290055; 
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.6rem; color: #e2e1f1; 
+            box-shadow: 
+                inset -2px -2px 0 0 #450086,
+                inset 2px 2px 0 0 #d8b9ff;
+            text-shadow: 1px 1px 0px #290055;
+            image-rendering: pixelated;
+        }
+        .moves-num { color: #efc209; font-size: 1rem; margin-left: 5px; font-weight: 900; text-shadow: 2px 2px 0px #3c2f00;}
+        .btn-exit { 
+            background: #8b5e34; border: 3px solid #3c2f00; 
+            color: #efc209; padding: 6px 12px; 
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.55rem; cursor: pointer;
+            box-shadow: 
+                inset -3px -3px 0 0 #5d3a1a,
+                inset 3px 3px 0 0 #b38b6d;
+            text-shadow: 1px 1px 0px #3c2f00;
+            image-rendering: pixelated;
+        }
+        .btn-exit:active {
+            transform: translateY(2px);
+        }
+
+        .progress-wrapper { width: 94%; margin-bottom: 5px; position: relative; z-index: 5; }
+        .progress-bg { width: 100%; height: 22px; background: #0c0d18; border-radius: 0; overflow: hidden; border: 3px solid #3c2f00; box-shadow: inset -2px -2px 0 0 #2a1b0a, inset 2px 2px 0 0 #8b5e34; image-rendering: pixelated;}
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #6c25be, #d8b9ff); width: 0%; transition: width 0.5s ease-out; }
+        .progress-txt { position: absolute; top:0; left:0; width: 100%; text-align: center; font-size: 0.75rem; line-height: 22px; font-family: 'Press Start 2P', cursive; text-shadow: 1px 1px 0px #000; color: #e2e1f1;}
+
+        #status-msg { height: 25px; font-size: 0.7rem; color: #efc209; font-family: 'Press Start 2P', cursive; text-shadow: 2px 2px 0px #3c2f00; margin-bottom: 5px; transition: opacity 0.3s; opacity: 0; text-align: center; z-index: 5;}
+
+        .grid-area { 
+            width: 100%; display: flex; justify-content: center; align-items: center; 
+            flex-grow: 1; margin-bottom: 10px; 
+        }
+        .grid {
+            width: 95vw; height: calc(95vw * 1.25); max-width: 450px; max-height: calc(100vh - 180px); 
+            display: flex; flex-wrap: wrap; background-color: rgba(12, 13, 24, 0.85);
+            padding: 5px; border: 4px solid #3c2f00;
+            box-shadow: 
+                inset -4px -4px 0 0 #2a1b0a,
+                inset 4px 4px 0 0 #8b5e34,
+                0 10px 40px rgba(0,0,0,0.6);
+            position: relative;
+            image-rendering: pixelated;
+        }
+        .grid div {
+            width: 14.28%; height: 11.11%; box-sizing: border-box;
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 12%;
+            background-size: contain; background-position: center; background-repeat: no-repeat;
+            transition: transform 0.2s, opacity 0.2s; position: relative;
+        }
+
+        .banner-area {
+            height: 50px; width: 100%; background-color: rgba(0, 0, 0, 0.85);
+            display: flex; justify-content: center; align-items: center;
+            color: #978d9f; font-size: 0.6rem; z-index: 200;
+            border-top: 4px solid #3c2f00; flex-shrink: 0;
+            font-family: 'Press Start 2P', cursive;
+            backdrop-filter: blur(4px);
+        }
+
+        /* MODAL */
+        #modal-overlay {
+            position: absolute; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.85); z-index: 300;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background: #1e1f2a; color: #e2e1f1; padding: 30px; 
+            border: 4px solid #3c2f00;
+            border-radius: 0.75rem; text-align: center; width: 85%; max-width: 320px;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 
+                inset -4px -4px 0 0 #2a1b0a,
+                inset 4px 4px 0 0 #8b5e34,
+                0 15px 30px rgba(0,0,0,0.6);
+        }
+        @keyframes popIn { 0%{transform: scale(0.5); opacity: 0;} 100%{transform: scale(1); opacity: 1;} }
+        .win-t { color: #39FF14; font-family: 'Press Start 2P', cursive; font-size:1.2rem; margin-bottom:10px; text-shadow: 2px 2px 0px #003300; }
+        .lose-t { color: #FF3E3E; font-family: 'Press Start 2P', cursive; font-size:1.2rem; margin-bottom:10px; text-shadow: 2px 2px 0px #330000; }
+        
+        .modal-buttons { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+        .modal-btn {
+            background: #8b5e34; color: #efc209; padding:15px; width:100%;
+            border: 4px solid #3c2f00; font-family: 'Press Start 2P', cursive;
+            font-size: 0.75rem; cursor:pointer;
+            box-shadow: 
+                inset -4px -4px 0 0 #5d3a1a,
+                inset 4px 4px 0 0 #b38b6d,
+                0 4px 0 0 #2a1b0a;
+            text-shadow: 2px 2px 0px #3c2f00;
+            transition: all 0.1s steps(2);
+            image-rendering: pixelated;
+        }
+        .modal-btn:active {
+            transform: translateY(4px);
+            box-shadow: 
+                inset -4px -4px 0 0 #5d3a1a,
+                inset 4px 4px 0 0 #b38b6d,
+                0 0px 0 0 #2a1b0a;
+        }
+        .modal-btn-secondary {
+            background: #6c25be; color: #e2e1f1; padding:15px; width:100%;
+            border: 3px solid #290055; font-family: 'Press Start 2P', cursive;
+            font-size: 0.6rem; cursor:pointer;
+            box-shadow: 
+                inset -3px -3px 0 0 #450086,
+                inset 3px 3px 0 0 #d8b9ff,
+                0 4px 0 0 #1a1b26;
+            text-shadow: 1px 1px 0px #290055;
+            transition: all 0.1s steps(2);
+            image-rendering: pixelated;
+        }
+        .modal-btn-secondary:active {
+            transform: translateY(2px);
+            box-shadow: 
+                inset -3px -3px 0 0 #450086,
+                inset 3px 3px 0 0 #d8b9ff,
+                0 2px 0 0 #1a1b26;
+        }
+        
+        .vanish { transform: scale(0); opacity: 0; }
+        .explode-row-anim { animation: flashRow 0.3s forwards; background-color: white !important; }
+        @keyframes flashRow { 0%{opacity:1; transform:scale(1);} 50%{background-color: #fff; transform:scale(1.1);} 100%{opacity:0; transform:scale(0);} }
+
+        .drop-anim { animation: drop 0.4s; }
+        @keyframes drop { 0%{transform:translateY(-50%); opacity:0;} 50%{opacity:1;} 100%{transform:translateY(0);} }
+        
+        .invalid-move { animation: shake 0.4s; border: 2px solid #e74c3c !important; z-index: 5; }
+        @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 40%{transform:translateX(6px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)} }
+
+        .hint-anim {
+            animation: pulseGreen 1.2s infinite;
+            border: 2px solid #2ecc71 !important;
+            box-shadow: 0 0 15px #2ecc71;
+            z-index: 10;
+        }
+        @keyframes pulseGreen { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+    </style>
+</head>
+<body>
+
+    <!-- OVERLAY DE CARREGAMENTO -->
+    <div id="loading-overlay" class="hidden">
+        <div class="loader"></div>
+        <div id="loading-text">Verificando Arquivos...</div>
+    </div>
+
+    <!-- ELEMENTOS DE ÁUDIO -->
+    <audio id="music-player" loop></audio>
+    <audio id="sfx-start" src="iniciar.mp3"></audio>
+    <audio id="sfx-gover" src="gover.mp3"></audio>
+    <audio id="sfx-win" src="win.mp3"></audio>
+    <audio id="sfx-match" src="match.mp3"></audio>
+    <audio id="sfx-explode" src="explode.mp3"></audio>
+
+    <div id="start-screen" class="screen">
+        <button class="audio-ctrl-menu" id="menu-audio-btn" onclick="toggleMasterAudio()">🔇</button>
+        <div class="logo-container">
+            <img src="logo.png" alt="Logo" class="main-logo" onerror="this.style.display='none'; document.getElementById('alt-txt').style.display='block'">
+            <div id="alt-txt" style="display:none; color:#efc209; font-family:'Press Start 2P', cursive; font-size:2rem; text-shadow:4px 4px 0px #3c2f00;">POP MIX</div>
+        </div>
+        
+        <div class="theme-selector">
+            <h3 class="theme-title">Escolha o Tema</h3>
+            <div class="categories-grid">
+                <div class="theme-btn" id="btn-horror" onclick="selectTheme('horror')">Monsters</div>
+                <div class="theme-btn" id="btn-world" onclick="selectTheme('world')">World</div>
+                <div class="theme-btn active" id="btn-random" onclick="selectTheme('random')">Random</div>
+            </div>
+            
+            <input id="file-upload" type="file" multiple accept="image/*" style="display:none;"/>
+            <div id="upload-msg" style="display:none;"></div>
+        </div>
+        <button onclick="startGameEngine()" class="btn-play">JOGAR</button>
+    </div>
+
+    <div id="game-screen" class="screen hidden">
+        <div class="top-bar">
+            <div class="level-tag" id="level-display">NVL 1</div>
+            
+            <div class="top-right-controls">
+                <button class="btn-audio-game" id="game-audio-btn" onclick="toggleMasterAudio()">🔇</button>
+                <div style="color:#e2e1f1; font-family:'Press Start 2P', cursive; font-size:0.65rem;">MOV: <span class="moves-num" id="moves-display">0</span></div>
+                <button onclick="confirmExit()" class="btn-exit">SAIR</button>
+            </div>
+        </div>
+
+        <div class="progress-wrapper">
+            <div class="progress-bg"><div class="progress-fill" id="progress-bar"></div></div>
+            <div class="progress-txt"><span id="score-display">0</span> / <span id="target-display">1000</span></div>
+        </div>
+        
+        <div id="status-msg"></div>
+
+        <div class="grid-area"><div class="grid"></div></div>
+    </div>
+
+    <div class="banner-area">[ Banner Publicitário Aqui ]</div>
+
+    <div id="modal-overlay" class="hidden">
+        <div class="modal-content">
+            <div id="modal-icon" style="font-size: 3rem; margin-bottom: 10px;"></div>
+            <div id="modal-title" class="win-t"></div>
+            <div id="modal-msg" style="margin-bottom:20px; color:#cec2d6; font-size: 0.8rem; font-family:'Press Start 2P', cursive;"></div>
+            <div class="modal-buttons">
+                <button id="modal-home-btn" class="modal-btn-secondary" onclick="goToMenu()">Menu Inicial</button>
+                <button id="modal-btn" class="modal-btn">Continuar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAÇÃO ---
+        const themePrefixes = { horror: 'h', world: 'w', food: 'f' };
+        
+        // --- NÍVEIS ---
+        const levels = [
+            { level: 1, target: 1000, moves: 50 }, { level: 2, target: 2000, moves: 48 }, 
+            { level: 3, target: 3500, moves: 45 }, { level: 4, target: 5000, moves: 42 }, 
+            { level: 5, target: 7000, moves: 40 }, { level: 6, target: 9000, moves: 38 }, 
+            { level: 7, target: 11000, moves: 36 }, { level: 8, target: 13000, moves: 35 }, 
+            { level: 9, target: 15000, moves: 34 }, { level: 10, target: 18000, moves: 32 }, 
+            { level: 11, target: 22000, moves: 30 }
+        ];
+
+        // --- SISTEMA DE ÁUDIO ---
+        const backgrounds = ['bg1.jpg', 'bg2.jpg', 'bg3.jpg', 'bg4.jpg', 'bg5.jpg'];
+        const musicTracks = { menu: 'menu.mp3', horror: ['songh1.mp3', 'songh2.mp3'], world:  ['songw1.mp3', 'songw2.mp3'], food:   ['songf1.mp3', 'songf2.mp3'] };
+
+        const audioPlayer = document.getElementById('music-player');
+        let isAudioEnabled = false;
+
+        function toggleMasterAudio() {
+            isAudioEnabled = !isAudioEnabled;
+            const menuBtn = document.getElementById('menu-audio-btn');
+            const gameBtn = document.getElementById('game-audio-btn');
+            const icon = isAudioEnabled ? "🔊" : "🔇";
+            if(menuBtn) menuBtn.innerText = icon;
+            if(gameBtn) gameBtn.innerText = icon;
+
+            if (isAudioEnabled) {
+                if(document.getElementById('start-screen').classList.contains('hidden')){ playMusic('game'); } 
+                else { playMusic('menu'); }
+            } else {
+                audioPlayer.pause();
+            }
+        }
+
+        function playMusic(type) {
+            if (!isAudioEnabled) return;
+            let src;
+            if (type === 'menu') {
+                src = musicTracks.menu;
+            } else {
+                let playlist = [];
+                if (currentTheme === 'horror') playlist = musicTracks.horror;
+                else if (currentTheme === 'world') playlist = musicTracks.world;
+                else if (currentTheme === 'food') playlist = musicTracks.food;
+                else playlist = [...musicTracks.horror, ...musicTracks.world, ...musicTracks.food]; 
+
+                if (playlist.length > 0) src = playlist[Math.floor(Math.random() * playlist.length)];
+                else src = musicTracks.menu;
+            }
+            if (!audioPlayer.src.includes(src) || (type === 'game') || audioPlayer.paused) {
+                audioPlayer.src = src; audioPlayer.play().catch(e => console.log("User interact needed"));
+            }
+        }
+
+        function playSfx(type) {
+            if (!isAudioEnabled) return;
+            let id = (type==='explode')?'sfx-explode':(type==='match')?'sfx-match':(type==='start')?'sfx-start':(type==='gover')?'sfx-gover':(type==='win')?'sfx-win':'';
+            const sfx = document.getElementById(id);
+            if(sfx) { sfx.currentTime = 0; sfx.play().catch(e=>{}); }
+        }
+
+        let currentTheme = 'random';
+        let customImages = [];
+        let finalGameImages = [];
+
+        function selectTheme(theme) {
+            currentTheme = theme;
+            document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.custom-upload-label').forEach(btn => btn.classList.remove('active'));
+            if(theme !== 'custom') {
+                document.getElementById('btn-' + theme).classList.add('active');
+                document.getElementById('upload-msg').innerText = "";
+            } else {
+                document.getElementById('btn-custom').classList.add('active');
+            }
+        }
+
+        document.getElementById('file-upload').addEventListener('change', function(e) {
+            if (this.files.length > 0) {
+                customImages = [];
+                Array.from(this.files).forEach(f => customImages.push(URL.createObjectURL(f)));
+                if (customImages.length < 7) {
+                    const needed = 7 - customImages.length;
+                    let pool = getPoolFromAllThemes(); // Apenas fallback
+                    pool.sort(() => Math.random() - 0.5);
+                    for(let i=0; i<needed; i++) customImages.push(pool[i]);
+                }
+                customImages = customImages.slice(0, 7);
+                selectTheme('custom');
+                document.getElementById('upload-msg').innerText = `✅ ${this.files.length} Próprias`;
+                document.getElementById('upload-msg').style.color = "#2ecc71";
+            }
+        });
+
+        document.getElementById('start-screen').style.backgroundImage = `url('bg1.jpg')`;
+
+        // === AUDITORIA DE ARQUIVOS (O CORAÇÃO DA CORREÇÃO) ===
+        // Testa quais arquivos existem de 1 até 25.
+        // Retorna APENAS os que existem e funcionam.
+        function auditFiles(prefix) {
+            return new Promise((resolve) => {
+                let validList = [];
+                let pending = 20; // Checa do 1 ao 20 (pode aumentar se tiver mais)
+                
+                for(let i=1; i<=20; i++) {
+                    let img = new Image();
+                    let src = prefix + i + ".png";
+                    img.onload = () => {
+                        validList.push(src);
+                        pending--;
+                        if(pending <= 0) resolve(validList);
+                    };
+                    img.onerror = () => {
+                        // Arquivo nao existe, ignora
+                        pending--;
+                        if(pending <= 0) resolve(validList);
+                    };
+                    img.src = src;
+                }
+            });
+        }
+
+        async function prepareGameImages() {
+            const loader = document.getElementById('loading-overlay');
+            loader.classList.remove('hidden');
+            document.getElementById('loading-text').innerText = "Verificando Arquivos...";
+
+            let pool = [];
+
+            if (currentTheme === 'custom') {
+                if (customImages.length === 0) { alert("Nenhuma imagem enviada!"); loader.classList.add('hidden'); return false; }
+                pool = [...customImages];
+            } 
+            else if (currentTheme === 'random') {
+                // Scaneia TUDO
+                let h = await auditFiles('h');
+                let w = await auditFiles('w');
+                let f = await auditFiles('f');
+                pool = [...h, ...w, ...f];
+            } 
+            else {
+                // Scaneia só o tema
+                let prefix = themePrefixes[currentTheme];
+                pool = await auditFiles(prefix);
+            }
+
+            // Se não achou NADA (pasta vazia ou erro de nome)
+            if (pool.length === 0) {
+                alert("ERRO CRÍTICO: Nenhuma imagem encontrada! Verifique se os arquivos (h1.png, w1.png...) estão na mesma pasta do jogo.");
+                loader.classList.add('hidden');
+                return false;
+            }
+
+            // Se achou poucos (ex: só tem h1, h2, h3), duplica até ter 7
+            while(pool.length < 7) {
+                pool = pool.concat(pool); 
+            }
+
+            // Embaralha e seleciona 7 para a fase
+            pool.sort(() => Math.random() - 0.5);
+            finalGameImages = pool.slice(0, 7);
+            
+            loader.classList.add('hidden');
+            return true;
+        }
+
+        async function startGameEngine() {
+            if(!isAudioEnabled && !audioPlayer.paused) toggleMasterAudio();
+            playSfx('start'); 
+            
+            let ok = await prepareGameImages();
+            if(!ok) return; // Se falhou no scan, não inicia
+
+            playMusic('game'); 
+            currentLevel = 0; 
+            loadLevel(currentLevel, false);
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+        }
+
+        async function loadLevel(idx, refresh = true) {
+            if (idx >= levels.length) levels.push({ level: idx+1, target: 20000 + (idx*2000), moves: 30 });
+            
+            if(refresh) await prepareGameImages();
+
+            currentLevel = idx; let cfg = levels[idx];
+            score = 0; targetScore = cfg.target; movesLeft = cfg.moves;
+            isPaused = false; isProcessing = false; invalidMoveCount = 0;
+
+            document.getElementById('level-display').innerText = `NVL ${cfg.level}`;
+            document.getElementById('moves-display').innerText = movesLeft;
+            document.getElementById('target-display').innerText = targetScore;
+            
+            // Background sem repetição (simplificado)
+            let randNum = Math.floor(Math.random() * 14) + 2; // bg2 a bg15
+            document.getElementById('game-screen').style.backgroundImage = `url('bg${randNum}.jpg')`;
+
+            updateProgress();
+            setStatus("");
+            document.getElementById('modal-overlay').classList.add('hidden');
+            createBoard();
+        }
+
+        function confirmExit() { if(confirm("Voltar ao menu?")) goToMenu(); }
+
+        function goToMenu() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+            document.getElementById('modal-overlay').classList.add('hidden');
+            if(isAudioEnabled) playMusic('menu'); 
+        }
+
+        const cols = 7; const rows = 9; const totalSquares = cols * rows;
+        let grid = document.querySelector('.grid');
+        let squares = [];
+        let currentLevel = 0, score = 0, targetScore = 0, movesLeft = 0;
+        let isProcessing = false, isPaused = false;
+        let invalidMoveCount = 0;
+
+        function createBoard() {
+            grid.innerHTML = ''; squares = [];
+            for (let i = 0; i < totalSquares; i++) {
+                let d = document.createElement('div');
+                d.setAttribute('id', i);
+                let type; let isMatch = true;
+                while(isMatch) {
+                    type = Math.floor(Math.random() * 7); isMatch = false;
+                    if (i % cols > 1) { if (type == squares[i-1].getAttribute('data-type') && type == squares[i-2].getAttribute('data-type')) isMatch = true; }
+                    if (i >= cols * 2) { if (type == squares[i-cols].getAttribute('data-type') && type == squares[i-(cols*2)].getAttribute('data-type')) isMatch = true; }
+                }
+                d.setAttribute('data-type', type); styleSquare(d, type);
+                grid.appendChild(d); squares.push(d); addEvents(d);
+            }
+            checkDeadlock();
+        }
+
+        function styleSquare(el, type) {
+            if (type == -1) { 
+                el.style.backgroundImage = 'none'; 
+                el.style.border = 'none'; 
+                el.style.boxShadow = 'none';
+                el.innerHTML = '';
+            } else {
+                let imgFile = finalGameImages[type];
+                el.style.border = '1px solid rgba(255,255,255,0.2)';
+                el.style.backgroundImage = "url('" + imgFile + "')";
+                el.style.backgroundColor = 'transparent';
+                
+                // BACKUP DE EMERGÊNCIA: Se a imagem falhar mesmo após a auditoria
+                let img = new Image(); img.src = imgFile;
+                img.onerror = function() {
+                    // Pinta de cor sólida para não ficar invisível
+                    el.style.backgroundColor = '#e74c3c'; 
+                    el.style.backgroundImage = 'none';
+                };
+            }
+        }
+
+        // --- INPUT E MECÂNICA (Igual ao anterior, estável) ---
+        let startX, startY, draggedId;
+        function addEvents(el) {
+            el.addEventListener('touchstart', e => { if(!isProcessing && !isPaused) { startX = e.changedTouches[0].screenX; startY = e.changedTouches[0].screenY; draggedId = parseInt(el.id); } }, {passive:false});
+            el.addEventListener('touchmove', e => { e.preventDefault(); }, {passive:false});
+            el.addEventListener('touchend', e => { if(!isProcessing && !isPaused && draggedId!=null) { handleSwipe(e.changedTouches[0].screenX-startX, e.changedTouches[0].screenY-startY); draggedId = null;} });
+            el.onmousedown = e => { if(!isProcessing && !isPaused) { startX = e.clientX; startY = e.clientY; draggedId = parseInt(el.id); }};
+            el.onmouseup = e => { if(!isProcessing && !isPaused && draggedId!=null) { handleSwipe(e.clientX-startX, e.clientY-startY); draggedId=null;} };
+        }
+
+        function handleSwipe(dx, dy) {
+            let target; let threshold = 30; 
+            if (Math.abs(dx) > Math.abs(dy)) { if (Math.abs(dx)>threshold) target = draggedId + (dx>0 ? 1 : -1); else return; } 
+            else { if (Math.abs(dy)>threshold) target = draggedId + (dy>0 ? cols : -cols); else return; }
+            attemptMove(draggedId, target);
+        }
+
+        function attemptMove(src, dst) {
+            if (dst < 0 || dst >= totalSquares) return;
+            if (src%cols===0 && dst===src-1) return; if (src%cols===cols-1 && dst===src+1) return;
+            let moves = [src-1, src+1, src-cols, src+cols];
+            if (!moves.includes(dst)) return;
+            let t1 = squares[src].getAttribute('data-type'); let t2 = squares[dst].getAttribute('data-type');
+            squares[src].setAttribute('data-type', t2); squares[dst].setAttribute('data-type', t1);
+            let matchGroups = findMatchGroups(); 
+            if (matchGroups.length > 0) {
+                invalidMoveCount = 0; styleSquare(squares[src], t2); styleSquare(squares[dst], t1);
+                movesLeft--; document.getElementById('moves-display').innerText = movesLeft;
+                processMatches(matchGroups);
+            } else {
+                squares[src].setAttribute('data-type', t1); squares[dst].setAttribute('data-type', t2);
+                squares[src].classList.add('invalid-move'); squares[dst].classList.add('invalid-move');
+                setTimeout(()=>{ squares[src].classList.remove('invalid-move'); squares[dst].classList.remove('invalid-move'); },300);
+            }
+        }
+
+        function findMatchGroups() {
+            let groups = [];
+            for (let r = 0; r < rows; r++) { for (let c = 0; c < cols - 2; c++) { let idx = r * cols + c; let type = squares[idx].getAttribute('data-type'); if (type == -1) continue; let matchLen = 1; while (c + matchLen < cols && squares[r * cols + (c + matchLen)].getAttribute('data-type') == type) matchLen++; if (matchLen >= 3) { let group = []; for (let k = 0; k < matchLen; k++) group.push(r * cols + c + k); groups.push(group); c += matchLen - 1; }}}
+            for (let c = 0; c < cols; c++) { for (let r = 0; r < rows - 2; r++) { let idx = r * cols + c; let type = squares[idx].getAttribute('data-type'); if (type == -1) continue; let matchLen = 1; while (r + matchLen < rows && squares[(r + matchLen) * cols + c].getAttribute('data-type') == type) matchLen++; if (matchLen >= 3) { let group = []; for (let k = 0; k < matchLen; k++) group.push((r + k) * cols + c); groups.push(group); r += matchLen - 1; }}}
+            return groups;
+        }
+
+        function processMatches(groups) {
+            isProcessing = true; let indicesToRemove = new Set(); let specialEffectTriggered = false; let pts = 0;
+            groups.forEach(group => { if (group.length > 3) { specialEffectTriggered = true; let firstIdx = group[0]; let row = Math.floor(firstIdx / cols); for(let c=0; c<cols; c++) indicesToRemove.add(row * cols + c); pts += 500; setStatus("💥 SUPER EXPLOSÃO! +500"); } else { group.forEach(i => indicesToRemove.add(i)); pts += 50; }});
+            if(specialEffectTriggered) playSfx('explode'); else playSfx('match');
+            score += pts; updateProgress();
+            indicesToRemove.forEach(i => { if(specialEffectTriggered) squares[i].classList.add('explode-row-anim'); else squares[i].classList.add('vanish'); });
+            setTimeout(() => { indicesToRemove.forEach(i => { squares[i].setAttribute('data-type', -1); squares[i].className=''; squares[i].innerHTML=''; styleSquare(squares[i], -1); }); applyGravity(); }, 300);
+        }
+
+        function applyGravity() {
+            for(let c=0; c<cols; c++) { let colVals = []; for(let r=0; r<rows; r++) { let idx = c + (r*cols); let val = squares[idx].getAttribute('data-type'); if(val != -1) colVals.push(val); } let miss = rows - colVals.length; for(let k=0; k<miss; k++) colVals.unshift(Math.floor(Math.random()*7)); for(let r=0; r<rows; r++) { let idx = c + (r*cols); squares[idx].setAttribute('data-type', colVals[r]); styleSquare(squares[idx], colVals[r]); if(r < miss) { squares[idx].classList.remove('drop-anim'); void squares[idx].offsetWidth; squares[idx].classList.add('drop-anim'); }}}
+            setTimeout(() => { let m = findMatchGroups(); if(m.length>0) { processMatches(m); } else { isProcessing = false; setStatus(""); checkDeadlock(); checkWin(); } }, 450);
+        }
+
+        function checkDeadlock() {
+            // Se não houver movimentos, embaralha
+            let moveExists = false; for (let i = 0; i < totalSquares; i++) { if (i % cols < cols - 1 && checkSwap(i, i + 1)) { moveExists = true; break; } if (i < totalSquares - cols && checkSwap(i, i + cols)) { moveExists = true; break; } }
+            if (!moveExists) { setStatus("Embaralhando..."); isProcessing = true; setTimeout(() => { shuffleBoard(); isProcessing = false; setStatus(""); checkDeadlock(); }, 1500); }
+        }
+
+        function shuffleBoard() {
+            let currentPieces = []; squares.forEach(sq => { let t = sq.getAttribute('data-type'); if (t != -1) currentPieces.push(t); }); currentPieces.sort(() => Math.random() - 0.5);
+            let idx = 0; squares.forEach(sq => { let t = sq.getAttribute('data-type'); if (t != -1) { sq.setAttribute('data-type', currentPieces[idx]); styleSquare(sq, currentPieces[idx]); sq.classList.add('drop-anim'); idx++; }});
+        }
+
+        function checkSwap(a, b) { let tA = squares[a].getAttribute('data-type'); let tB = squares[b].getAttribute('data-type'); squares[a].setAttribute('data-type', tB); squares[b].setAttribute('data-type', tA); let hasMatch = (hasHorizontalMatch(a) || hasVerticalMatch(a) || hasHorizontalMatch(b) || hasVerticalMatch(b)); squares[a].setAttribute('data-type', tA); squares[b].setAttribute('data-type', tB); return hasMatch; }
+        function hasHorizontalMatch(idx) { let r = Math.floor(idx/cols); let c = idx%cols; let type = squares[idx].getAttribute('data-type'); let count = 1; let k = 1; while(c-k>=0 && squares[idx-k].getAttribute('data-type')==type){count++; k++;} k = 1; while(c+k<cols && squares[idx+k].getAttribute('data-type')==type){count++; k++;} return count >= 3; }
+        function hasVerticalMatch(idx) { let r = Math.floor(idx/cols); let c = idx%cols; let type = squares[idx].getAttribute('data-type'); let count = 1; let k = 1; while(r-k>=0 && squares[idx-(k*cols)].getAttribute('data-type')==type){count++; k++;} k = 1; while(r+k<rows && squares[idx+(k*cols)].getAttribute('data-type')==type){count++; k++;} return count >= 3; }
+
+        function updateProgress() { document.getElementById('score-display').innerText = score; let p = (score/targetScore)*100; if(p>100) p=100; document.getElementById('progress-bar').style.width = p+'%'; }
+        function checkWin() { if(score >= targetScore) { isPaused=true; showModal('win'); return; } if(movesLeft <= 0) { isPaused=true; showModal('lose'); return; } }
+        
+        function showModal(type) {
+            let over = document.getElementById('modal-overlay'); let t = document.getElementById('modal-title'); let m = document.getElementById('modal-msg'); let b = document.getElementById('modal-btn');
+            over.classList.remove('hidden');
+            if(type=='win') {
+                audioPlayer.pause(); playSfx('win');
+                document.getElementById('modal-icon').innerText = "🏆"; t.innerText = "NÍVEL COMPLETO!"; t.className = "win-t"; m.innerText = `Pontuação Final: ${score}`;
+                b.innerText = "Próxima Fase ➡"; b.onclick = () => { if(isAudioEnabled) playMusic('game'); loadLevel(currentLevel+1); }; document.getElementById('modal-home-btn').style.display = "block";
+            } else {
+                playSfx('gover'); audioPlayer.pause(); 
+                document.getElementById('modal-icon').innerText = "😢"; t.innerText = "FIM DE JOGO"; t.className = "lose-t"; m.innerText = "Acabaram seus movimentos!";
+                b.innerText = "🔄 Tentar Novamente"; b.onclick = () => { loadLevel(currentLevel); if(isAudioEnabled) playMusic('game'); }; document.getElementById('modal-home-btn').style.display = "block";
+            }
+        }
+
+        function setStatus(msg) { document.getElementById('status-msg').innerText = msg; }
+    </script>
+</body>
+</html>
