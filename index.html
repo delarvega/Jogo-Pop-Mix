@@ -414,13 +414,10 @@
         <div class="theme-selector">
             <h3 class="theme-title">Escolha o Tema</h3>
             <div class="categories-grid">
-                <div class="theme-btn" id="btn-horror" onclick="selectTheme('horror')">Monsters</div>
-                <div class="theme-btn" id="btn-world" onclick="selectTheme('world')">World</div>
+                <div class="theme-btn" id="btn-horror" onclick="selectTheme('horror')">Modo 1</div>
+                <div class="theme-btn" id="btn-world" onclick="selectTheme('world')">Modo 2</div>
                 <div class="theme-btn active" id="btn-random" onclick="selectTheme('random')">Random</div>
             </div>
-            
-            <input id="file-upload" type="file" multiple accept="image/*" style="display:none;"/>
-            <div id="upload-msg" style="display:none;"></div>
         </div>
         <button onclick="startGameEngine()" class="btn-play">JOGAR</button>
     </div>
@@ -474,46 +471,136 @@
             { level: 11, target: 22000, moves: 30 }
         ];
 
+        // --- ROTAÇÃO SEM REPETIÇÃO ---
+        // Sorteia todos os itens de um "saco"; só reembaralha quando o saco esvazia.
+        // Assim nada se repete até que todos já tenham aparecido.
+        function shuffleArr(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+            }
+            return a;
+        }
+
+        class RotationBag {
+            constructor(items) { this.items = items.slice(); this.bag = []; this.last = null; }
+            next() {
+                if (this.items.length === 0) return null;
+                if (this.bag.length === 0) {
+                    const novo = shuffleArr(this.items);
+                    // Evita repetir o último item do ciclo anterior logo de cara
+                    if (novo.length > 1 && novo[0] === this.last) {
+                        const tmp = novo[0]; novo[0] = novo[1]; novo[1] = tmp;
+                    }
+                    this.bag = novo;
+                }
+                const item = this.bag.shift();
+                this.last = item;
+                return item;
+            }
+        }
+
+        function nextFromBag(store, key, list) {
+            if (!list || list.length === 0) return null;
+            if (!store[key]) store[key] = new RotationBag(list);
+            return store[key].next();
+        }
+
         // --- SISTEMA DE ÁUDIO ---
-        const backgrounds = ['bg1.jpg', 'bg2.jpg', 'bg3.jpg', 'bg4.jpg', 'bg5.jpg'];
-        const musicTracks = { menu: 'menu.mp3', horror: ['songh1.mp3', 'songh2.mp3'], world:  ['songw1.mp3', 'songw2.mp3'], food:   ['songf1.mp3', 'songf2.mp3'] };
+        // Todas as faixas de cada tema (tocam em rotação, uma nova a cada nível)
+        const musicTracks = {
+            menu: 'menu.mp3',
+            horror: ['songh1.mp3', 'songh2.mp3', 'songh3.mp3', 'songh4.mp3'],
+            world:  ['songw1.mp3', 'songw2.mp3', 'songw3.mp3', 'songw4.mp3', 'songw5.mp3'],
+            food:   ['songf1.mp3', 'songf2.mp3', 'songf3.mp3']
+        };
+        const musicBags = {};
+        let currentGameTrack = null;
 
         const audioPlayer = document.getElementById('music-player');
         let isAudioEnabled = false;
 
-        function toggleMasterAudio() {
-            isAudioEnabled = !isAudioEnabled;
+        function getMusicList() {
+            if (currentTheme === 'horror') return musicTracks.horror;
+            if (currentTheme === 'world') return musicTracks.world;
+            if (currentTheme === 'food') return musicTracks.food;
+            return [...musicTracks.horror, ...musicTracks.world, ...musicTracks.food];
+        }
+
+        function startTrack(src) {
+            if (!src) return;
+            audioPlayer.src = src;
+            audioPlayer.loop = true;
+            const p = audioPlayer.play();
+            if (p && p.catch) {
+                p.catch(() => {
+                    // Se o navegador bloqueou, tenta de novo no próximo toque/clique
+                    if (startTrack.retryBound) return;
+                    startTrack.retryBound = true;
+                    const retry = () => {
+                        startTrack.retryBound = false;
+                        if (isAudioEnabled) audioPlayer.play().catch(() => {});
+                    };
+                    document.addEventListener('pointerdown', retry, { once: true });
+                });
+            }
+        }
+
+        function playNextLevelMusic() {
+            if (!isAudioEnabled) return;
+            const track = nextFromBag(musicBags, currentTheme, getMusicList());
+            if (track) { currentGameTrack = track; startTrack(track); }
+        }
+
+        function resumeGameMusic() {
+            if (!isAudioEnabled) return;
+            if (!currentGameTrack) { playNextLevelMusic(); return; }
+            if (audioPlayer.src && audioPlayer.src.endsWith(currentGameTrack)) {
+                audioPlayer.play().catch(() => {});
+            } else {
+                startTrack(currentGameTrack);
+            }
+        }
+
+        function updateAudioIcons() {
+            const icon = isAudioEnabled ? "🔊" : "🔇";
             const menuBtn = document.getElementById('menu-audio-btn');
             const gameBtn = document.getElementById('game-audio-btn');
-            const icon = isAudioEnabled ? "🔊" : "🔇";
             if(menuBtn) menuBtn.innerText = icon;
             if(gameBtn) gameBtn.innerText = icon;
+        }
 
-            if (isAudioEnabled) {
-                if(document.getElementById('start-screen').classList.contains('hidden')){ playMusic('game'); } 
+        // null = jogador ainda não escolheu; false = desligou de propósito
+        let audioUserChoice = null;
+
+        function setAudioEnabled(on) {
+            if (isAudioEnabled === on) return;
+            isAudioEnabled = on;
+            updateAudioIcons();
+            if (!on) audioPlayer.pause();
+        }
+
+        function toggleMasterAudio() {
+            const on = !isAudioEnabled;
+            audioUserChoice = on;
+            setAudioEnabled(on);
+
+            if (on) {
+                if(document.getElementById('start-screen').classList.contains('hidden')){ resumeGameMusic(); }
                 else { playMusic('menu'); }
-            } else {
-                audioPlayer.pause();
             }
         }
 
         function playMusic(type) {
             if (!isAudioEnabled) return;
-            let src;
             if (type === 'menu') {
-                src = musicTracks.menu;
+                currentGameTrack = null;
+                if (!audioPlayer.src || !audioPlayer.src.endsWith(musicTracks.menu) || audioPlayer.paused) {
+                    startTrack(musicTracks.menu);
+                }
             } else {
-                let playlist = [];
-                if (currentTheme === 'horror') playlist = musicTracks.horror;
-                else if (currentTheme === 'world') playlist = musicTracks.world;
-                else if (currentTheme === 'food') playlist = musicTracks.food;
-                else playlist = [...musicTracks.horror, ...musicTracks.world, ...musicTracks.food]; 
-
-                if (playlist.length > 0) src = playlist[Math.floor(Math.random() * playlist.length)];
-                else src = musicTracks.menu;
-            }
-            if (!audioPlayer.src.includes(src) || (type === 'game') || audioPlayer.paused) {
-                audioPlayer.src = src; audioPlayer.play().catch(e => console.log("User interact needed"));
+                resumeGameMusic();
             }
         }
 
@@ -525,64 +612,118 @@
         }
 
         let currentTheme = 'random';
-        let customImages = [];
         let finalGameImages = [];
+        let fullImagePool = [];
+        let imageDrawBag = null;
+        const brokenImages = new Set();
 
         function selectTheme(theme) {
             currentTheme = theme;
             document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
-            document.querySelectorAll('.custom-upload-label').forEach(btn => btn.classList.remove('active'));
-            if(theme !== 'custom') {
-                document.getElementById('btn-' + theme).classList.add('active');
-                document.getElementById('upload-msg').innerText = "";
-            } else {
-                document.getElementById('btn-custom').classList.add('active');
-            }
+            const btn = document.getElementById('btn-' + theme);
+            if (btn) btn.classList.add('active');
+            imageDrawBag = null; // recomeça a rotação de imagens do tema escolhido
         }
 
-        document.getElementById('file-upload').addEventListener('change', function(e) {
-            if (this.files.length > 0) {
-                customImages = [];
-                Array.from(this.files).forEach(f => customImages.push(URL.createObjectURL(f)));
-                if (customImages.length < 7) {
-                    const needed = 7 - customImages.length;
-                    let pool = getPoolFromAllThemes(); // Apenas fallback
-                    pool.sort(() => Math.random() - 0.5);
-                    for(let i=0; i<needed; i++) customImages.push(pool[i]);
+        // (o fundo da tela inicial é aplicado logo abaixo, após a auditoria dos fundos)
+
+        // === AUDITORIA DE ARQUIVOS ===
+        // Testa quais arquivos existem de verdade e devolve APENAS os que funcionam.
+        function probeImages(list) {
+            return new Promise((resolve) => {
+                if (list.length === 0) { resolve([]); return; }
+                const validList = [];
+                let pending = list.length;
+                list.forEach(src => {
+                    const img = new Image();
+                    const done = (ok) => {
+                        if (ok) validList.push(src);
+                        pending--;
+                        if (pending === 0) resolve(validList);
+                    };
+                    img.onload = () => done(true);
+                    img.onerror = () => done(false);
+                    img.src = src;
+                });
+            });
+        }
+
+        const auditCache = {};
+        async function auditFiles(prefix) {
+            // As imagens de comida ficam na subpasta "Comida"
+            if (!auditCache[prefix]) {
+                const folders = prefix === 'f' ? ['Comida/', ''] : [''];
+                const candidates = [];
+                for (let i = 1; i <= 24; i++) {
+                    folders.forEach(folder => {
+                        candidates.push(folder + prefix + i + '.png');
+                        candidates.push(folder + prefix + i + '.jpg');
+                    });
                 }
-                customImages = customImages.slice(0, 7);
-                selectTheme('custom');
-                document.getElementById('upload-msg').innerText = `✅ ${this.files.length} Próprias`;
-                document.getElementById('upload-msg').style.color = "#2ecc71";
+                auditCache[prefix] = probeImages(candidates);
+            }
+            return await auditCache[prefix];
+        }
+
+        // --- FUNDOS ---
+        let validBackgrounds = null;
+        let backgroundBag = null;
+        let backgroundPromise = null;
+
+        function ensureBackgrounds() {
+            if (backgroundPromise) return backgroundPromise;
+            backgroundPromise = (async () => {
+                const candidates = [];
+                for (let i = 1; i <= 20; i++) {
+                    candidates.push('bg' + i + '.jpg');
+                    candidates.push('bg' + i + '.png');
+                }
+                const valid = await probeImages(candidates);
+                validBackgrounds = valid.length ? valid : ['bg1.jpg'];
+                backgroundBag = new RotationBag(validBackgrounds);
+                return validBackgrounds;
+            })();
+            return backgroundPromise;
+        }
+
+        // Pega o próximo fundo válido; quando todos já apareceram, reembaralha
+        function nextBackground() {
+            if (!backgroundBag) return null;
+            return backgroundBag.next();
+        }
+
+        function applyBackground(src) {
+            if (!src) return;
+            document.getElementById('game-screen').style.backgroundImage = `url('${encodeURI(src)}')`;
+        }
+
+        // Fundo da tela inicial: usa o primeiro fundo que realmente existir
+        ensureBackgrounds().then(list => {
+            if (list && list.length) {
+                document.getElementById('start-screen').style.backgroundImage = `url('${encodeURI(list[0])}')`;
             }
         });
 
-        document.getElementById('start-screen').style.backgroundImage = `url('bg1.jpg')`;
-
-        // === AUDITORIA DE ARQUIVOS (O CORAÇÃO DA CORREÇÃO) ===
-        // Testa quais arquivos existem de 1 até 25.
-        // Retorna APENAS os que existem e funcionam.
-        function auditFiles(prefix) {
-            return new Promise((resolve) => {
-                let validList = [];
-                let pending = 20; // Checa do 1 ao 20 (pode aumentar se tiver mais)
-                
-                for(let i=1; i<=20; i++) {
-                    let img = new Image();
-                    let src = prefix + i + ".png";
-                    img.onload = () => {
-                        validList.push(src);
-                        pending--;
-                        if(pending <= 0) resolve(validList);
-                    };
-                    img.onerror = () => {
-                        // Arquivo nao existe, ignora
-                        pending--;
-                        if(pending <= 0) resolve(validList);
-                    };
-                    img.src = src;
-                }
-            });
+        // --- IMAGENS DAS PEÇAS ---
+        // Cada nível usa 7 imagens diferentes; a rotação garante que todas
+        // entrem antes de alguma repetir.
+        function drawLevelImages(pool, count) {
+            if (!imageDrawBag || imageDrawBag.items.length !== pool.length ||
+                imageDrawBag.items.some((v, i) => v !== pool[i])) {
+                imageDrawBag = new RotationBag(pool);
+            }
+            const chosen = [];
+            let guard = 0;
+            while (chosen.length < count && guard < count * 25) {
+                guard++;
+                const src = imageDrawBag.next();
+                if (!src) break;
+                if (chosen.indexOf(src) === -1) chosen.push(src);
+            }
+            while (chosen.length < count && pool.length > 0) {
+                chosen.push(pool[chosen.length % pool.length]);
+            }
+            return chosen;
         }
 
         async function prepareGameImages() {
@@ -590,24 +731,21 @@
             loader.classList.remove('hidden');
             document.getElementById('loading-text').innerText = "Verificando Arquivos...";
 
+            await ensureBackgrounds();
+
             let pool = [];
 
-            if (currentTheme === 'custom') {
-                if (customImages.length === 0) { alert("Nenhuma imagem enviada!"); loader.classList.add('hidden'); return false; }
-                pool = [...customImages];
-            } 
-            else if (currentTheme === 'random') {
+            if (currentTheme === 'random') {
                 // Scaneia TUDO
-                let h = await auditFiles('h');
-                let w = await auditFiles('w');
-                let f = await auditFiles('f');
-                pool = [...h, ...w, ...f];
-            } 
-            else {
+                const lists = await Promise.all([auditFiles('h'), auditFiles('w'), auditFiles('f')]);
+                pool = [].concat(lists[0], lists[1], lists[2]);
+            } else {
                 // Scaneia só o tema
-                let prefix = themePrefixes[currentTheme];
-                pool = await auditFiles(prefix);
+                pool = await auditFiles(themePrefixes[currentTheme]);
             }
+
+            // Remove duplicados e mantém ordem estável
+            pool = Array.from(new Set(pool)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
             // Se não achou NADA (pasta vazia ou erro de nome)
             if (pool.length === 0) {
@@ -616,37 +754,36 @@
                 return false;
             }
 
-            // Se achou poucos (ex: só tem h1, h2, h3), duplica até ter 7
-            while(pool.length < 7) {
-                pool = pool.concat(pool); 
-            }
+            fullImagePool = pool.slice();
+            finalGameImages = drawLevelImages(pool, 7);
 
-            // Embaralha e seleciona 7 para a fase
-            pool.sort(() => Math.random() - 0.5);
-            finalGameImages = pool.slice(0, 7);
-            
             loader.classList.add('hidden');
             return true;
         }
 
         async function startGameEngine() {
-            if(!isAudioEnabled && !audioPlayer.paused) toggleMasterAudio();
-            playSfx('start'); 
-            
-            let ok = await prepareGameImages();
-            if(!ok) return; // Se falhou no scan, não inicia
+            // O clique em JOGAR é o gesto que libera o som no navegador
+            if (audioUserChoice !== false) setAudioEnabled(true);
+            playSfx('start');
 
-            playMusic('game'); 
-            currentLevel = 0; 
-            loadLevel(currentLevel, false);
+            const ok = await prepareGameImages();
+            if (!ok) return; // Se falhou no scan, não inicia
+
+            currentLevel = 0;
+            loadLevel(currentLevel, false, true);
+
             document.getElementById('start-screen').classList.add('hidden');
             document.getElementById('game-screen').classList.remove('hidden');
         }
 
-        async function loadLevel(idx, refresh = true) {
+        async function loadLevel(idx, refresh = true, novoNivel = true) {
             if (idx >= levels.length) levels.push({ level: idx+1, target: 20000 + (idx*2000), moves: 30 });
-            
-            if(refresh) await prepareGameImages();
+
+            // Troca a música a cada novo nível (sem repetir até tocar todas)
+            if (novoNivel) playNextLevelMusic(); else resumeGameMusic();
+
+            if (refresh) await prepareGameImages();
+            else await ensureBackgrounds();
 
             currentLevel = idx; let cfg = levels[idx];
             score = 0; targetScore = cfg.target; movesLeft = cfg.moves;
@@ -655,10 +792,9 @@
             document.getElementById('level-display').innerText = `NVL ${cfg.level}`;
             document.getElementById('moves-display').innerText = movesLeft;
             document.getElementById('target-display').innerText = targetScore;
-            
-            // Background sem repetição (simplificado)
-            let randNum = Math.floor(Math.random() * 14) + 2; // bg2 a bg15
-            document.getElementById('game-screen').style.backgroundImage = `url('bg${randNum}.jpg')`;
+
+            // Fundo rotativo (só fundos que realmente carregaram, sem repetir)
+            applyBackground(nextBackground());
 
             updateProgress();
             setStatus("");
@@ -708,17 +844,44 @@
             } else {
                 let imgFile = finalGameImages[type];
                 el.style.border = '1px solid rgba(255,255,255,0.2)';
-                el.style.backgroundImage = "url('" + imgFile + "')";
                 el.style.backgroundColor = 'transparent';
-                
-                // BACKUP DE EMERGÊNCIA: Se a imagem falhar mesmo após a auditoria
-                let img = new Image(); img.src = imgFile;
-                img.onerror = function() {
-                    // Pinta de cor sólida para não ficar invisível
-                    el.style.backgroundColor = '#e74c3c'; 
+                if (!imgFile) {
                     el.style.backgroundImage = 'none';
+                    el.style.backgroundColor = '#e74c3c';
+                    return;
+                }
+                el.style.backgroundImage = "url('" + encodeURI(imgFile) + "')";
+
+                // BACKUP DE EMERGÊNCIA: se a imagem falhar mesmo após a auditoria,
+                // entra automaticamente outra imagem que ainda não está em uso.
+                let probe = new Image();
+                probe.onerror = function() {
+                    if (replaceBrokenImage(type, imgFile)) {
+                        refreshImageType(type);
+                    } else {
+                        // Sem opções: pinta de cor sólida para não ficar invisível
+                        el.style.backgroundColor = '#e74c3c';
+                        el.style.backgroundImage = 'none';
+                    }
                 };
+                probe.src = imgFile;
             }
+        }
+
+        // Troca uma imagem quebrada por outra do acervo (sem repetir as já usadas)
+        function replaceBrokenImage(type, brokenSrc) {
+            brokenImages.add(brokenSrc);
+            const emUso = new Set(finalGameImages);
+            const disponiveis = fullImagePool.filter(src => !emUso.has(src) && !brokenImages.has(src));
+            if (disponiveis.length === 0) return false;
+            finalGameImages[type] = disponiveis[Math.floor(Math.random() * disponiveis.length)];
+            return true;
+        }
+
+        function refreshImageType(type) {
+            squares.forEach(sq => {
+                if (parseInt(sq.getAttribute('data-type'), 10) === type) styleSquare(sq, type);
+            });
         }
 
         // --- INPUT E MECÂNICA (Igual ao anterior, estável) ---
@@ -802,11 +965,11 @@
             if(type=='win') {
                 audioPlayer.pause(); playSfx('win');
                 document.getElementById('modal-icon').innerText = "🏆"; t.innerText = "NÍVEL COMPLETO!"; t.className = "win-t"; m.innerText = `Pontuação Final: ${score}`;
-                b.innerText = "Próxima Fase ➡"; b.onclick = () => { if(isAudioEnabled) playMusic('game'); loadLevel(currentLevel+1); }; document.getElementById('modal-home-btn').style.display = "block";
+                b.innerText = "Próxima Fase ➡"; b.onclick = () => { loadLevel(currentLevel+1, true, true); }; document.getElementById('modal-home-btn').style.display = "block";
             } else {
                 playSfx('gover'); audioPlayer.pause(); 
                 document.getElementById('modal-icon').innerText = "😢"; t.innerText = "FIM DE JOGO"; t.className = "lose-t"; m.innerText = "Acabaram seus movimentos!";
-                b.innerText = "🔄 Tentar Novamente"; b.onclick = () => { loadLevel(currentLevel); if(isAudioEnabled) playMusic('game'); }; document.getElementById('modal-home-btn').style.display = "block";
+                b.innerText = "🔄 Tentar Novamente"; b.onclick = () => { loadLevel(currentLevel, true, false); }; document.getElementById('modal-home-btn').style.display = "block";
             }
         }
 
